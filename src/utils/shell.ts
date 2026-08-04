@@ -26,7 +26,7 @@ export function buildClaudeCommand(
   const sessionMcpConfigPath = createSessionMcpConfig(discordContext);
   
   const commandParts = [
-    `cd ${workingDir}`,
+    `cd ${escapeShellString(workingDir)}`,
     "&&",
     "claude",
     "--output-format",
