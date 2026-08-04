@@ -72,3 +72,15 @@ Required environment variables:
 ## Testing Notes
 
 - Use `bun run test:run` to run tests. Never use just `bun test`
+
+---
+
+## Claude_PJ運用メモ（このセクションのみ独自追記）
+
+このリポジトリは `timoconnellaus/claude-code-discord-bot` を `wg-dev-env/claude-code-discord-bot` にフォークしたもの。
+Mac miniで24時間稼働しているClaude Codeを、Discord経由で複数プロジェクト（サウナアプリ・競馬ブログ・AI-Research等）に対して並行操作するためのブリッジとして導入した。
+
+- 設計書・導入経緯はObsidian `01_Projects/60_claude-discord-bridge/` を参照
+- `BASE_FOLDER`（`.env`）は本リポジトリ直下の`projects/`ディレクトリを指す。`projects/`配下は実プロジェクトフォルダへのシンボリックリンク集で、Gitには含めない（`.gitignore`）。プロジェクト名の大文字・アンダースコア等がDiscordチャンネル名の制約（小文字強制等）と衝突するため、シンボリックリンクでkebab-case名に正規化している
+- 常駐化は`run_bot.sh`（tmuxセッション`claude-discord-bridge`内で起動）＋`~/Library/LaunchAgents/com.claude-discord-bridge.plist`（`RunAtLoad`/`KeepAlive`）。`tmux attach -t claude-discord-bridge`で生ログを確認可能
+- 上流（timoconnellaus）は最終更新から長期間経過しており、実質的にメンテナンスされていない前提で運用する。バグ修正・機能追加はこのフォーク側で直接行う

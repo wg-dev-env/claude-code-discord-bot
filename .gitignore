@@ -34,3 +34,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .DS_Store
 
 sessions.db
+
+# BASE_FOLDER配下のプロジェクトへのシンボリックリンク（環境依存のためコミットしない）
+projects/
