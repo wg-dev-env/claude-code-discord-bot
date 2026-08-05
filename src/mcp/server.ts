@@ -201,7 +201,9 @@ export class MCPPermissionServer {
 
   async start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.server = this.app.listen(this.port, (err?: Error) => {
+      // localhost内のmcp-bridge.cjsからのみ利用するため、loopback限定でバインドする
+      // （ホスト未指定だと0.0.0.0で待ち受け、LAN上から認証なしでアクセス可能になってしまう）
+      this.server = this.app.listen(this.port, '127.0.0.1', (err?: Error) => {
         if (err) {
           reject(err);
         } else {

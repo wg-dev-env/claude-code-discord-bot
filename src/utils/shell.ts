@@ -46,7 +46,9 @@ export function buildClaudeCommand(
   commandParts.push("--allowedTools", "mcp__discord-permissions");
 
   if (sessionId) {
-    commandParts.splice(3, 0, "--resume", sessionId);
+    // sessionIdの出所はClaude CLI自身のstream-json出力（＋SQLite）だが、
+    // workingDir・promptと同様にクォートし、シェルへ渡す値は一律エスケープする
+    commandParts.splice(3, 0, "--resume", escapeShellString(sessionId));
   }
 
   return commandParts.join(" ");

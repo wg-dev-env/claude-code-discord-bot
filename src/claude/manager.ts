@@ -146,16 +146,11 @@ export class ClaudeManager {
 
     claude.stdout.on("data", (data) => {
       const rawData = data.toString();
+      // 生ログはtmuxセッション上のstdoutで確認できる。ファイルへの追記は行わない
+      // （会話内容・ファイル内容を含むログがリポジトリ直下に無制限に溜まり、
+      //  パブリックリポジトリへの誤コミットやディスク圧迫のリスクがあったため削除）
       console.log("Raw stdout data:", rawData);
-      
-      // Log all streamed output to log.txt
-      try {
-        fs.appendFileSync(path.join(process.cwd(), 'log.txt'), 
-          `[${new Date().toISOString()}] Channel: ${channelId}\n${rawData}\n---\n`);
-      } catch (error) {
-        console.error("Error writing to log.txt:", error);
-      }
-      
+
       buffer += rawData;
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";

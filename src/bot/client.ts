@@ -122,13 +122,18 @@ export class DiscordBot {
     console.log(`Existing session ID: ${sessionId || "none"}`);
 
     try {
+      // hasActiveProcessチェック直後・awaitを挟む前に予約する。
+      // （旧実装はchannel.sendのawait後に予約しており、連投時にチェックを
+      //  両方すり抜けて同一チャンネルで2プロセスが並走する競合があった）
+      this.claudeManager.reserveChannel(channelId, sessionId, null);
+
       // Check if we have an existing session
       const isNewSession = !sessionId;
-      
+
       // Create status embed
       const statusEmbed = new EmbedBuilder()
         .setColor(0xFFD700); // Yellow for startup
-      
+
       if (isNewSession) {
         statusEmbed
           .setTitle("🆕 Starting New Session")
@@ -138,7 +143,7 @@ export class DiscordBot {
           .setTitle("🔄 Continuing Session")
           .setDescription(`**Session ID:** ${sessionId}\nResuming Claude Code...`);
       }
-      
+
       // Create initial Discord message
       const reply = await message.channel.send({ embeds: [statusEmbed] });
       console.log("Created Discord message:", reply.id);
@@ -152,8 +157,6 @@ export class DiscordBot {
         messageId: message.id,
       };
 
-      // Reserve the channel and run Claude Code
-      this.claudeManager.reserveChannel(channelId, sessionId, reply);
       await this.claudeManager.runClaudeCode(channelId, channelName, message.content, sessionId, discordContext);
     } catch (error) {
       console.error("Error running Claude Code:", error);

@@ -154,16 +154,10 @@ function getChannelPermissions(channelName?: string): {
     };
   }
   
-  // Development/testing channels: more permissive (only for channels specifically named for testing)
-  if (channelName === 'dev' || channelName === 'test' || channelName === 'sandbox' || 
-      channelName.endsWith('-dev') || channelName.endsWith('-test') || channelName.endsWith('-sandbox')) {
-    return {
-      allowAll: true,
-      denyDangerous: false,
-      requireConfirmation: false,
-    };
-  }
-  
+  // 注意: かつて `-dev`/`-test`/`-sandbox` サフィックスのチャンネルを全ツール自動許可
+  // (allowAll) とする特例があったが、チャンネル名だけで暗黙に承認バイパスが発動する
+  // 隠れ仕様でありセキュリティリスクのため削除した。全チャンネル共通のルールを適用する。
+
   // Production channels: more restrictive
   if (channelName.includes('prod') || channelName.includes('main') || channelName.includes('live')) {
     return {

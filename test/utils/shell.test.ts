@@ -36,7 +36,7 @@ describe('buildClaudeCommand', () => {
   it('should build command with session ID', () => {
     const command = buildClaudeCommand('/test/dir', 'hello world', 'session-123');
     expect(command).toContain("cd '/test/dir' &&");
-    expect(command).toContain('--resume session-123');
+    expect(command).toContain("--resume 'session-123'");
     expect(command).toContain("-p 'hello world'");
   });
 
@@ -49,8 +49,15 @@ describe('buildClaudeCommand', () => {
     const prompt = "Fix the bug in 'config.js' and don't break anything";
     const command = buildClaudeCommand('/project/path', prompt, 'abc-123');
     expect(command).toContain("cd '/project/path' &&");
-    expect(command).toContain('--resume abc-123');
+    expect(command).toContain("--resume 'abc-123'");
     expect(command).toContain("-p 'Fix the bug in '\\''config.js'\\'' and don'\\''t break anything'");
+  });
+
+  // sessionIdもworkingDir・promptと同様にクォートする（シェルへ渡す値は一律エスケープ）
+  it('should quote a session ID containing shell metacharacters safely', () => {
+    const command = buildClaudeCommand('/test/dir', 'hi', 'abc; rm -rf ~');
+    expect(command).toContain("--resume 'abc; rm -rf ~'");
+    expect(command).not.toMatch(/--resume abc; rm -rf ~/);
   });
 
   it('should quote a workingDir containing shell metacharacters safely', () => {
