@@ -9,28 +9,21 @@ console.error(`MCP Bridge startup: DISCORD_CHANNEL_ID=${process.env.DISCORD_CHAN
 
 const MCP_SERVER_URL = 'http://localhost:3001/mcp';
 
-// Transform stream to handle MCP messages
-const mcpTransform = new Transform({
-  objectMode: false,
-  transform(chunk, encoding, callback) {
-    const data = chunk.toString();
-    
-    // Skip empty lines
-    if (!data.trim()) {
-      callback();
-      return;
-    }
+// stdinの1回の'data'イベントには、複数行のJSON-RPCメッセージがまとまって
+// 届くことも、1メッセージが複数回のイベントに分割されて届くこともある。
+// 改行区切り（JSON Lines）として明示的にバッファリング・分割し、
+// 完全な1行＝1メッセージ単位でHTTPリクエストを送る。
+function forwardMessage(line) {
+  return new Promise((resolve) => {
+    const postData = line;
 
-    // Make HTTP request to our MCP server
-    const postData = data;
-    
     // Add Discord context environment variables as headers
     const headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json, text/event-stream',
       'Content-Length': Buffer.byteLength(postData)
     };
-    
+
     // Pass Discord environment variables as headers
     if (process.env.DISCORD_CHANNEL_ID) {
       headers['X-Discord-Channel-Id'] = process.env.DISCORD_CHANNEL_ID;
@@ -56,26 +49,25 @@ const mcpTransform = new Transform({
 
     const req = http.request(options, (res) => {
       let responseData = '';
-      
+
       res.on('data', (chunk) => {
         responseData += chunk;
       });
-      
+
       res.on('end', () => {
         // Handle Server-Sent Events format
         if (responseData.startsWith('event: message\ndata: ')) {
           const jsonData = responseData.replace('event: message\ndata: ', '').trim();
-          this.push(jsonData + '\n');
+          resolve(jsonData + '\n');
         } else {
-          this.push(responseData);
+          resolve(responseData);
         }
-        callback();
       });
     });
 
     req.on('error', (err) => {
       console.error('MCP Bridge Error:', err);
-      this.push(JSON.stringify({
+      resolve(JSON.stringify({
         jsonrpc: '2.0',
         error: {
           code: -32603,
@@ -83,11 +75,31 @@ const mcpTransform = new Transform({
         },
         id: null
       }) + '\n');
-      callback();
     });
 
     req.write(postData);
     req.end();
+  });
+}
+
+let lineBuffer = '';
+
+// Transform stream to handle MCP messages
+const mcpTransform = new Transform({
+  objectMode: false,
+  async transform(chunk, encoding, callback) {
+    lineBuffer += chunk.toString();
+    const lines = lineBuffer.split('\n');
+    // 末尾は改行未到達＝不完全な可能性があるため、次のチャンクに持ち越す
+    lineBuffer = lines.pop();
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const response = await forwardMessage(line);
+      this.push(response);
+    }
+
+    callback();
   }
 });
 
