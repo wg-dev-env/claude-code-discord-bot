@@ -8,7 +8,26 @@
       "Bash(git commit:*)",
       "Bash(git push:*)",
       "Bash(git add:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(tmux has-session *)",
+      "Bash(launchctl list *)",
+      "Read(//Users/watarugoto/Library/Mobile Documents/iCloud~md~obsidian/Documents/おりんの宝物/01_Projects/60_claude-discord-bridge/**)",
+      "Read(//Users/watarugoto/Library/Mobile Documents/iCloud~md~obsidian/Documents/おりんの宝物/01_Projects/**)",
+      "Bash(chmod 600 .env)",
+      "Bash(git stash *)",
+      "Bash(git config *)",
+      "Bash(awk -F= '/^DISCORD_TOKEN=/{print \"TOKEN_LEN:\" length\\($2\\)} /^ALLOWED_USER_ID=/{print \"USERID_LEN:\" length\\($2\\)} /^BASE_FOLDER=/{print \"BASE_FOLDER:\" $2}' .env)",
+      "Bash(lsof -iTCP:3001 -sTCP:LISTEN)",
+      "Bash(awk *)",
+      "Bash(lsof -n -iTCP:3001 -sTCP:LISTEN)",
+      "Bash(tmux capture-pane *)",
+      "Bash(sort -k9)",
+      "Bash(ln -s ../../53_RamenDB ramendb)",
+      "Bash(ln -s ../../57_DriveDiagnosis drive-diagnosis)",
+      "Bash(ln -s ../../51_Gasotrack gasotrack)",
+      "Read(//tmp/**)",
+      "Bash(node -c mcp-bridge.cjs)",
+      "Bash(git -C /Users/watarugoto/Documents/Claude_PJ/60_claude-discord-bridge log --oneline -- .claude/settings.local.json)"
     ],
     "deny": []
   }
