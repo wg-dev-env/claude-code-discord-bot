@@ -87,16 +87,20 @@ let lineBuffer = '';
 // Transform stream to handle MCP messages
 const mcpTransform = new Transform({
   objectMode: false,
-  async transform(chunk, encoding, callback) {
+  transform(chunk, encoding, callback) {
     lineBuffer += chunk.toString();
     const lines = lineBuffer.split('\n');
     // 末尾は改行未到達＝不完全な可能性があるため、次のチャンクに持ち越す
     lineBuffer = lines.pop();
 
+    // 各メッセージは完了を待たずに並行して転送する。ここでawaitして直列化すると、
+    // 1件（特にapprove_toolのようなDiscordリアクション待ちで数分単位になり得るもの）が
+    // 詰まっただけで、後続の全メッセージ（他ツールの承認依頼など）がキューで待たされ、
+    // 合計待ち時間が積み上がって10分タイムアウトに達しやすくなる不具合があった。
+    // レスポンスはJSON-RPCの id で紐付けられるため、到着順が入れ替わっても問題ない。
     for (const line of lines) {
       if (!line.trim()) continue;
-      const response = await forwardMessage(line);
-      this.push(response);
+      forwardMessage(line).then((response) => this.push(response));
     }
 
     callback();
