@@ -54,4 +54,10 @@ async function main() {
   console.log('MCP Server and Discord Bot are now connected for interactive approvals!');
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  // ログイン失敗等でここに来た場合、プロセスを終了させないと
+  // run_bot.shの自己修復ループ（tmuxセッション死亡→launchd再起動）が働かず、
+  // Botが応答しないまま無期限にゾンビ化してしまう。
+  process.exit(1);
+});
