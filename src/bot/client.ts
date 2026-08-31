@@ -57,6 +57,30 @@ export class DiscordBot {
     this.client.on("messageReactionAdd", async (reaction, user) => {
       await this.handleReactionAdd(reaction, user);
     });
+
+    // ゲートウェイ接続がゾンビ化（プロセスは生きているがDiscordから孤立）した場合、
+    // discord.jsの内部再接続に任せず即座にプロセスを終了させる。
+    // run_bot.sh/launchdの自己修復ループ（プロセス終了→tmux死亡→launchd再起動）を
+    // 確実に発動させ、無反応のまま居座ることを防ぐ。
+    this.client.on("shardDisconnect", (event, shardId) => {
+      console.error(`Discord shard ${shardId} disconnected (code ${event.code}). Exiting for self-healing restart.`);
+      process.exit(1);
+    });
+
+    this.client.on("shardError", (error, shardId) => {
+      console.error(`Discord shard ${shardId} error:`, error);
+      process.exit(1);
+    });
+
+    this.client.on("invalidated", () => {
+      console.error("Discord session invalidated. Exiting for self-healing restart.");
+      process.exit(1);
+    });
+
+    this.client.on("error", (error) => {
+      console.error("Discord client error:", error);
+      process.exit(1);
+    });
   }
 
   /**
