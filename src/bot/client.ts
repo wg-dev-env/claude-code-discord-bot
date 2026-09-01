@@ -2,10 +2,15 @@ import {
   Client,
   GatewayIntentBits,
   EmbedBuilder,
+  Status,
 } from "discord.js";
 import type { ClaudeManager } from '../claude/manager.js';
 import { CommandHandler } from './commands.js';
 import type { MCPPermissionServer } from '../mcp/server.js';
+
+// ヘルスチェックの間隔と、不健全と判定してから強制再起動するまでの猶予時間。
+const HEALTH_CHECK_INTERVAL_MS = 60_000;
+const HEALTH_UNHEALTHY_THRESHOLD_MS = 3 * 60_000;
 
 export class DiscordBot {
   public client: Client; // Make public so MCP server can access it
@@ -27,6 +32,7 @@ export class DiscordBot {
 
     this.commandHandler = new CommandHandler(claudeManager, allowedUserId);
     this.setupEventHandlers();
+    this.startHealthWatchdog();
   }
 
   /**
@@ -81,6 +87,61 @@ export class DiscordBot {
       console.error("Discord client error:", error);
       process.exit(1);
     });
+
+    // 再接続の試行・成功は従来ログに一切出ておらず、静かに詰まっていても
+    // 気づけなかった。可視化のためだけに追加（自己修復トリガーではない）。
+    this.client.on("shardReconnecting", (shardId) => {
+      console.warn(`Discord shard ${shardId} reconnecting...`);
+    });
+
+    this.client.on("shardResume", (shardId, replayedEvents) => {
+      console.log(`Discord shard ${shardId} resumed (replayed ${replayedEvents} events).`);
+    });
+  }
+
+  /**
+   * discord.jsのゾンビ接続検知・再接続処理に任せきりにせず、
+   * ゲートウェイの実際の生存状態（shardステータス／ping更新）を定期的に
+   * 自前で監視する。再接続が内部で無音のまま詰まり続けるケース
+   * （shardDisconnect等のイベントが一切発火しないケース）を検知し、
+   * 一定時間不健全な状態が続いたら強制終了して自己修復ループに委ねる。
+   */
+  private startHealthWatchdog(): void {
+    let lastPing = -1;
+    let lastPingChangedAt = Date.now();
+    let unhealthySince: number | null = null;
+
+    setInterval(() => {
+      const ping = this.client.ws.ping;
+      const isReady = this.client.isReady() && this.client.ws.status === Status.Ready;
+
+      if (ping !== lastPing) {
+        lastPing = ping;
+        lastPingChangedAt = Date.now();
+      }
+      const pingStale = Date.now() - lastPingChangedAt > HEALTH_UNHEALTHY_THRESHOLD_MS;
+      const healthy = isReady && !pingStale;
+
+      if (healthy) {
+        unhealthySince = null;
+        return;
+      }
+
+      if (unhealthySince === null) {
+        unhealthySince = Date.now();
+        console.warn(
+          `Discord health check: unhealthy detected (isReady=${isReady}, wsStatus=${this.client.ws.status}, ping=${ping}, pingStale=${pingStale})`
+        );
+        return;
+      }
+
+      if (Date.now() - unhealthySince > HEALTH_UNHEALTHY_THRESHOLD_MS) {
+        console.error(
+          `Discord health check: unresponsive for over ${HEALTH_UNHEALTHY_THRESHOLD_MS / 1000}s. Exiting for self-healing restart.`
+        );
+        process.exit(1);
+      }
+    }, HEALTH_CHECK_INTERVAL_MS);
   }
 
   /**
