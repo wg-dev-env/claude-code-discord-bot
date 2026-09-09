@@ -110,8 +110,10 @@ export class DiscordBot {
     let lastPing = -1;
     let lastPingChangedAt = Date.now();
     let unhealthySince: number | null = null;
+    let checkCount = 0;
 
     setInterval(() => {
+      checkCount++;
       const ping = this.client.ws.ping;
       const isReady = this.client.isReady() && this.client.ws.status === Status.Ready;
 
@@ -122,7 +124,19 @@ export class DiscordBot {
       const pingStale = Date.now() - lastPingChangedAt > HEALTH_UNHEALTHY_THRESHOLD_MS;
       const healthy = isReady && !pingStale;
 
+      // Log every 10th check (every ~10 minutes with 60s interval)
+      if (checkCount % 10 === 0) {
+        console.log(
+          `[HEALTH CHECK #${checkCount}] healthy=${healthy}, isReady=${isReady}, wsStatus=${this.client.ws.status}, ping=${ping}ms, pingStale=${pingStale}`
+        );
+      }
+
       if (healthy) {
+        if (unhealthySince !== null) {
+          console.log(
+            `[HEALTH CHECK] Recovered after ${(Date.now() - unhealthySince) / 1000}s downtime`
+          );
+        }
         unhealthySince = null;
         return;
       }
@@ -130,14 +144,15 @@ export class DiscordBot {
       if (unhealthySince === null) {
         unhealthySince = Date.now();
         console.warn(
-          `Discord health check: unhealthy detected (isReady=${isReady}, wsStatus=${this.client.ws.status}, ping=${ping}, pingStale=${pingStale})`
+          `[HEALTH WARNING] Unhealthy detected: isReady=${isReady}, wsStatus=${this.client.ws.status}, ping=${ping}ms, pingStale=${pingStale}`
         );
         return;
       }
 
-      if (Date.now() - unhealthySince > HEALTH_UNHEALTHY_THRESHOLD_MS) {
+      const downtimeMs = Date.now() - unhealthySince;
+      if (downtimeMs > HEALTH_UNHEALTHY_THRESHOLD_MS) {
         console.error(
-          `Discord health check: unresponsive for over ${HEALTH_UNHEALTHY_THRESHOLD_MS / 1000}s. Exiting for self-healing restart.`
+          `[HEALTH CRITICAL] Unresponsive for ${downtimeMs / 1000}s (threshold: ${HEALTH_UNHEALTHY_THRESHOLD_MS / 1000}s). Exiting for self-healing restart.`
         );
         process.exit(1);
       }
