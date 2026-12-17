@@ -80,7 +80,11 @@ Required environment variables:
 このリポジトリは `timoconnellaus/claude-code-discord-bot` を `wg-dev-env/claude-code-discord-bot` にフォークしたもの。
 Mac miniで24時間稼働しているClaude Codeを、Discord経由で複数プロジェクト（サウナアプリ・競馬ブログ・AI-Research等）に対して並行操作するためのブリッジとして導入した。
 
-- 設計書・導入経緯はObsidian `01_Projects/60_claude-discord-bridge/` を参照
 - `BASE_FOLDER`（`.env`）は本リポジトリ直下の`projects/`ディレクトリを指す。`projects/`配下は実プロジェクトフォルダへのシンボリックリンク集で、Gitには含めない（`.gitignore`）。プロジェクト名の大文字・アンダースコア等がDiscordチャンネル名の制約（小文字強制等）と衝突するため、シンボリックリンクでkebab-case名に正規化している
 - 常駐化は`run_bot.sh`（tmuxセッション`claude-discord-bridge`内で起動）＋`~/Library/LaunchAgents/com.claude-discord-bridge.plist`（`RunAtLoad`/`KeepAlive`）。`tmux attach -t claude-discord-bridge`で生ログを確認可能
 - 上流（timoconnellaus）は最終更新から長期間経過しており、実質的にメンテナンスされていない前提で運用する。バグ修正・機能追加はこのフォーク側で直接行う
+
+## 設計書（Obsidian が正）
+- フォルダ: ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/おりんの宝物/01_Projects/60_claude-discord-bridge/
+- 最初に読む: 00_INDEX.md（現在の状況・判断待ち・正本）／記録: 00_作業ログ.md（記録は Firstmate が行う）
+- プロジェクトの対応表: 同 Vault の 01_Projects/10_全体管理/02_開発の型/09_Firstmate登録プロジェクト全体図.md
